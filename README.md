@@ -3,22 +3,22 @@
 This repository contains analysis code for a benchmark study of 3D tissue alignment and registration methods for spatial omics data. The workflows cover preprocessing, pairwise section alignment, 3D reconstruction, cross-technology registration, common coordinate framework alignment, simulated data experiments, and evaluation metrics.
 
 ## Abstract
-Recent advancements in technologies to profile transcriptomics, proteomics, and chromatin ac-21
-cessibility have led to the generation of spatial atlas with consecutive tissue sections within a22
-donor, single tissue sections across donors, or with one tissue block using non-consecutive and23
-serial sections. An important data analysis task is to align these tissue sections in a pairwise24
-manner or to either reconstruct a 3D tissue block or to register to common coordinate framework.25
-Although several alignment and registration algorithms have been developed, there currently26
-lacks a benchmark to systematically evaluate their performance. Here, we present a benchmark27
-evaluation of 14 algorithms to perform 3D tissue alignment and registration to evaluate their28
-performance and usability. Using both synthetic and experimentally derived datasets spanning29
-multiple tissue types and spatial technologies, we evaluate these methods using gene-based ac-30
-curacy metrics as well as cell-type and spatial-domain alignment accuracy. Although SPACEL31
-and INSPIRE showed the most consistent performance across tasks, we found that no single32
-algorithm is universally optimal, with performance strongly depending on both the alignment33
-task and the spatial transcriptomic acquisition technology. In addition, deep-learning methods34
-adapted more effectively to increasing data complexity compared to optimal transport methods.35
-Finally, we provide practical recommendations for users and developers which offers a road map36
+Recent advancements in technologies to profile transcriptomics, proteomics, and chromatin accessibility 
+have led to the generation of spatial atlas with consecutive tissue sections within a
+donor, single tissue sections across donors, or with one tissue block using non-consecutive and
+serial sections. An important data analysis task is to align these tissue sections in a pairwise
+manner or to either reconstruct a 3D tissue block or to register to common coordinate framework.
+Although several alignment and registration algorithms have been developed, there currently
+lacks a benchmark to systematically evaluate their performance. Here, we present a benchmark
+evaluation of 14 algorithms to perform 3D tissue alignment and registration to evaluate their
+performance and usability. Using both synthetic and experimentally derived datasets spanning
+multiple tissue types and spatial technologies, we evaluate these methods using gene-based accuracy 
+metrics as well as cell-type and spatial-domain alignment accuracy. Although SPACEL
+and INSPIRE showed the most consistent performance across tasks, we found that no single
+algorithm is universally optimal, with performance strongly depending on both the alignment
+task and the spatial transcriptomic acquisition technology. In addition, deep-learning methods
+adapted more effectively to increasing data complexity compared to optimal transport methods.
+Finally, we provide practical recommendations for users and developers which offers a road map
 to for future methods development in 3D tissue alignment and registration for spatial omics.
 
 ## Repository Structure
