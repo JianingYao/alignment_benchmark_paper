@@ -34,17 +34,6 @@ to for future methods development in 3D tissue alignment and registration for sp
 | `06_CCF/` | Common coordinate framework alignment scripts. |
 | `07_evaluation_metrics /` | Metric scripts for coordinate accuracy, gene feature similarity, scalability, and simulated-data evaluation. |
 
-## Benchmark Scope
-
-The benchmark evaluates alignment and registration algorithms across multiple spatial omics settings:
-
-- Pairwise tissue section alignment
-- 3D tissue block reconstruction
-- Cross-technology registration
-- Common coordinate framework alignment
-- Synthetic and experimentally derived datasets
-- Gene-based, cell-type, spatial-domain, coordinate-based, and scalability metrics
-
 ## Using This Repository
 
 The code is organized by analysis stage. A typical workflow starts with preprocessing, runs one or more alignment methods for the relevant task, and then applies the evaluation scripts:
@@ -55,8 +44,3 @@ The code is organized by analysis stage. A typical workflow starts with preproce
 
 Individual scripts and notebooks are method- and dataset-specific. Before running a workflow, update local input/output paths and install the dependencies required by the corresponding alignment package.
 
-## Notes
-
-- Some directory names currently include trailing spaces, such as `03_3D_reconstruction /` and `07_evaluation_metrics /`; preserve those names when referencing paths from the command line or scripts.
-- Large data files and generated outputs are not stored in this repository unless explicitly added.
-- Method-specific package installation should follow the original documentation for each alignment algorithm.
