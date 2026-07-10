@@ -28,7 +28,7 @@ to for future methods development in 3D tissue alignment and registration for sp
 | --- | --- |
 | `01_preprocessing/` | Dataset preprocessing and quality-control notebooks/scripts for DLPFC, MERFISH, Visium, Visium HD, and Xenium data. |
 | `02_pairwise_alignment/` | Pairwise alignment workflows for DLPFC and mouse MERFISH datasets across benchmarked methods. |
-| `03_3D_reconstruction /` | 3D reconstruction workflows for methods including SLAT, SPACEL, STAIR, and STAligner. |
+| `03_3D_reconstruction /` | 3D reconstruction workflows across benchmarked methods. |
 | `04_cross_technology/` | Cross-platform alignment workflows for pairwise and 3D colon spatial omics experiments. |
 | `05_simulated_data/` | Simulated experiment organization for pairwise, 3D reconstruction, cross-technology, and scalability tasks. |
 | `06_CCF/` | Common coordinate framework alignment scripts. |
