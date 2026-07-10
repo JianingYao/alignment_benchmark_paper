@@ -3,8 +3,7 @@
 This repository contains analysis code for a benchmark study of 3D tissue alignment and registration methods for spatial omics data. The workflows cover preprocessing, pairwise section alignment, 3D reconstruction, cross-technology registration, common coordinate framework alignment, simulated data experiments, and evaluation metrics.
 
 ## Abstract
-
-"Recent advancements in technologies to profile transcriptomics, proteomics, and chromatin ac-21
+Recent advancements in technologies to profile transcriptomics, proteomics, and chromatin ac-21
 cessibility have led to the generation of spatial atlas with consecutive tissue sections within a22
 donor, single tissue sections across donors, or with one tissue block using non-consecutive and23
 serial sections. An important data analysis task is to align these tissue sections in a pairwise24
@@ -20,7 +19,7 @@ algorithm is universally optimal, with performance strongly depending on both th
 task and the spatial transcriptomic acquisition technology. In addition, deep-learning methods34
 adapted more effectively to increasing data complexity compared to optimal transport methods.35
 Finally, we provide practical recommendations for users and developers which offers a road map36
-to for future methods development in 3D tissue alignment and registration for spatial omics."
+to for future methods development in 3D tissue alignment and registration for spatial omics.
 
 ## Repository Structure
 
