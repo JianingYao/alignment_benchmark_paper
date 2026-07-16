@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-import sys
 from pathlib import Path
 import re
 import numpy as np
 import scanpy as sc
 import pandas as pd
 
-# import evaluation function
-sys.path.append("/dcs04/hicks/data/multi-sample-alignment-benchmark/code/guan/SANTO")
-from evaluation_code.coordinate_based_accuracy import ratio_and_accuracy
+from santo_coordinate_based_accuracy import ratio_and_accuracy
 
 
 def parse_p2crc_filename(path: Path):

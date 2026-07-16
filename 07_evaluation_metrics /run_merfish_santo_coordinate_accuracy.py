@@ -4,7 +4,7 @@
 Coordinate-based Accuracy for SANTO — Mouse MERFISH Pairwise
 
 Uses:
-- evaluation_code.coordinate_based_accuracy.ratio_and_accuracy
+- santo_coordinate_based_accuracy.ratio_and_accuracy
 - SANTO pairwise outputs for mouse MERFISH
 
 Saves results (incrementally) to:
@@ -13,14 +13,10 @@ Saves results (incrementally) to:
 The CSV is rewritten after each pair so partial results are preserved if the job stops early.
 """
 
-import sys
 from pathlib import Path
 import re
 
-# Add SANTO repo to Python path so we can import evaluation_code
-sys.path.append("/dcs04/hicks/data/multi-sample-alignment-benchmark/code/guan/SANTO")
-
-from evaluation_code.coordinate_based_accuracy import ratio_and_accuracy
+from santo_coordinate_based_accuracy import ratio_and_accuracy
 import scanpy as sc
 import pandas as pd
 import numpy as np

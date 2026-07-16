@@ -45,12 +45,11 @@ if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
 try:
-    from coordinate_based_accuracy import ratio_and_accuracy
+    from santo_coordinate_based_accuracy import ratio_and_accuracy
 except Exception as e:  # pragma: no cover
     raise ImportError(
-        "Could not import coordinate_based_accuracy.py. Make sure this script is "
-        "saved in /dcs04/.../code/guan/SANTO/evaluation_code/ or that "
-        "coordinate_based_accuracy.py is in the same folder."
+        "Could not import santo_coordinate_based_accuracy.py. Make sure it is "
+        "in the same folder as this script."
     ) from e
 
 # ---------------------------------------------------------------------

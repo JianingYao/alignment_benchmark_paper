@@ -332,4 +332,3 @@ def ratio_and_accuracy(
 
     print(f"Final k neighbors used: {k}")
     return coverage, final_accuracy, slice_ref_name, slice_target_name
-
