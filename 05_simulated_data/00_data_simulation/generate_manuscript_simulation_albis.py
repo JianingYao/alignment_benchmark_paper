@@ -166,7 +166,16 @@ def main():
     ad_true = sim["adata_cell_true"]
     ad_obs = sim["adata_cell_obs"]
 
-    # Cell-level ground truth and observed (spillover) counts for the intact volume.
+    # Cell-level counts for the intact (un-sectioned) volume, in 3D:
+    #   cell_true.h5ad - clean negative-binomial counts, one program per cell
+    #   cell_obs.h5ad  - same cells, counts with segmentation spillover from
+    #                    neighbours (inside_prob / assign_k); obs labels
+    #                    (cell_type_true, domain_true) are unchanged.
+    # These are NOT consumed by the alignment benchmark itself - that runs on the
+    # sectioned cell / bin / spot files below. They are kept as an un-sectioned,
+    # batch-effect-free reference: the ground truth the sectioned data is derived
+    # from, useful for sanity checks and for quantifying the spillover-only effect
+    # (cell_true vs cell_obs) in isolation.
     ad_true.write_h5ad(os.path.join(OUTDIR, "cell_true.h5ad"), compression="gzip")
     ad_obs.write_h5ad(os.path.join(OUTDIR, "cell_obs.h5ad"), compression="gzip")
 
