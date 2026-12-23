@@ -3,7 +3,6 @@ import os
 SEED = 42
 os.environ["PYTHONHASHSEED"] = str(SEED)
 
-# ---- RNGs ----
 import random
 random.seed(SEED)
 
@@ -14,12 +13,10 @@ import torch
 torch.manual_seed(SEED)
 torch.cuda.manual_seed_all(SEED)
 
-# ---- Core libs ----
 import scanpy as sc
 import pandas as pd
 import matplotlib.pyplot as plt
 
-# ---- scSLAT ----
 import scSLAT
 from scSLAT.model import Cal_Spatial_Net, load_anndatas, run_SLAT, spatial_match
 from scSLAT.model.prematch import icp, alpha_shape, rotate_via_numpy
@@ -27,20 +24,17 @@ from scSLAT.viz import match_3D_multi, hist, Sankey
 
 import cv2
 
-# ---- Diagnostics (optional) ----
 print("CUDA available:", torch.cuda.is_available())
 print("CUDA device count:", torch.cuda.device_count())
 if torch.cuda.is_available():
     print("Device name:", torch.cuda.get_device_name(0))
     print("CUDA version (PyTorch):", torch.version.cuda)
 
-# ---- Misc ----
 from itertools import combinations
 import glob
 from scipy.spatial import Delaunay
 import argparse
 
-# Compatibility patch
 if not hasattr(Delaunay, "vertices"):
     Delaunay.vertices = property(lambda self: self.simplices)
 
@@ -51,38 +45,30 @@ def plot_3D_alignment_custom(multi_align, matching, s1, s2, save_path):
     import numpy as np
     import matplotlib.pyplot as plt
 
-    # Extract coordinates
     df0 = multi_align.dataset_A
     df1 = multi_align.dataset_B
 
     pos0 = df0[['x','y']].values
     pos1 = df1[['x','y']].values
 
-    # artificial z positioning
     pos0 = np.hstack([pos0, np.zeros((pos0.shape[0], 1))])
     pos1 = np.hstack([pos1, np.ones((pos1.shape[0], 1))])
 
     subset = multi_align.subset
 
-    # ---- CASE 1: SLAT DID NOT SUBSAMPLE ----
     if subset is None:
-        # direct matching — indices align with dataset_A/B
         pairs = matching.T
 
-        # Filter invalid ones just in case
         n0, n1 = pos0.shape[0], pos1.shape[0]
         pairs = [(a,b) for a,b in pairs if a < n0 and b < n1]
 
-    # ---- CASE 2: SLAT SUBSAMPLED ----
     else:
         idx_A = subset[0]
         idx_B = subset[1]
 
-        # reverse maps: original index -> subsampled index
         map_A = {orig:i for i,orig in enumerate(idx_A)}
         map_B = {orig:i for i,orig in enumerate(idx_B)}
 
-        # remap matching to subsampled coordinate arrays
         remapped = []
         for a,b in matching.T:
             if a in map_A and b in map_B:
@@ -90,7 +76,6 @@ def plot_3D_alignment_custom(multi_align, matching, s1, s2, save_path):
 
         pairs = remapped
 
-    # ---- PLOT ----
     fig = plt.figure(figsize=(7,8))
     ax = fig.add_subplot(111, projection='3d')
 
@@ -111,32 +96,29 @@ def plot_3D_alignment_custom(multi_align, matching, s1, s2, save_path):
     fig.savefig(save_path, dpi=300, bbox_inches='tight')
     plt.close(fig)
 
-def run_pairwise(adata=None, 
+
+def run_pairwise(adata=None,
                 outdir=None,
                 output_adata=None,
                 img_dir=None,
                  slice_id_key="slice_id",
                  alpha=None):
-    
-    # ---- split into per-slice objects ----
+
     slice_ids = sorted(adata.obs[slice_id_key].unique().tolist())
 
     slices = {}
     for sid in slice_ids:
         ad_i = adata[adata.obs[slice_id_key] == sid].copy()
-        #ad_i.obsm["spatial"] = ad_i.obs.loc[:, list(coord_cols)].to_numpy()
         slices[sid] = ad_i
 
     print(f"Found {len(slice_ids)} slices: {slice_ids}")
 
-     # ---- all pairwise alignments ----
     for sid1, sid2 in combinations(slice_ids, 2):
             print(f"\n=== Pair: {sid1} vs {sid2} ===")
 
             slice_1 = slices[sid1].copy()
             slice_2 = slices[sid2].copy()
 
-            # preprocessing needed for SLAT
             sc.pp.filter_cells(slice_1, min_genes=10)
             sc.pp.filter_genes(slice_1, min_cells=3)
 
@@ -146,7 +128,6 @@ def run_pairwise(adata=None,
             n1 = slice_1.shape[0]
             n2 = slice_2.shape[0]
 
-            # ---------- PRE-ALIGNMENT WITH ICP -----------
             spatial_info1 = slice_1.obsm['spatial']
             spatial_info2 = slice_2.obsm['spatial']
 
@@ -176,77 +157,52 @@ def run_pairwise(adata=None,
             trans = np.squeeze(cv2.transform(np.array([spatial_info2], copy=True).astype(np.float32), T))[:,:2]
             slice_2.obsm['spatial'] = trans
 
-            # slat needs to build neighbor graphs based on cell-cell distance of every dataset respectively 
             Cal_Spatial_Net(slice_1, k_cutoff=10, model='KNN')
             Cal_Spatial_Net(slice_2, k_cutoff=10, model='KNN')
 
-            # ---------- EMBEDDING EXTRACTION WITH SLAT -----------
-
-            # SLAT extracts cell gene expression features in a SVD-Based method called DPCA
-            # here we use 30 components for DPCA, you can change it to other numbers
-            # low dimensional embeddings for each slice 
             edges, features = load_anndatas([slice_1, slice_2], feature='DPCA',check_order=False)
 
-            # SVD + KNN are used in slat to align the multiple slices 
             embd0, embd1, time = run_SLAT(features, edges)
 
-            # ---------- BUILD SPOT CORRESPONDENCE ----------
-            #
-            # Forward: slice_2 → slice_1 (direct from best, every s2 cell has a match)
-            #   best[s2_idx] = s1_idx
-            #
             # Reverse: slice_1 → slice_2 (many-to-one inversion, keep highest similarity)
-            #   similarity[:, 0] is cosine sim of the best match for each s2 cell
-            #   Higher similarity = better match
 
             best, index, similarity = spatial_match(
                 [embd0, embd1], adatas=[slice_1, slice_2], reorder=False
             )
- 
-            # -- Forward match arrays (one per slice_2 cell) --
-            fwd_partner_idx = best                        # length n2, indexes into slice_1
-            fwd_cosine_sim = similarity[:, 0]             # length n2
- 
-            # -- Reverse match arrays (one per slice_1 cell) --
+
+            fwd_partner_idx = best
+            fwd_cosine_sim = similarity[:, 0]
+
             rev_partner_idx = np.full(n1, -1, dtype=int)
             rev_cosine_sim = np.full(n1, -np.inf)
- 
+
             for s2_idx, s1_idx in enumerate(best):
                 sim = similarity[s2_idx, 0]
-                if sim > rev_cosine_sim[s1_idx]:          # higher cosine sim = better
+                if sim > rev_cosine_sim[s1_idx]:
                     rev_partner_idx[s1_idx] = s2_idx
                     rev_cosine_sim[s1_idx] = sim
- 
+
             has_rev_match = rev_partner_idx >= 0
- 
-            # -- Partner spatial coordinates --
-            # For slice_2 cells: coords of their matched slice_1 cell (post-ICP coords)
-            partner_coords_s2 = slice_1.obsm['spatial'][best]  # (n2, 2), all have a match
- 
-            # For slice_1 cells: coords of their matched slice_2 cell (post-ICP coords)
+
+            partner_coords_s2 = slice_1.obsm['spatial'][best]
+
             partner_coords_s1 = np.full((n1, 2), np.nan)
             partner_coords_s1[has_rev_match] = slice_2.obsm['spatial'][
                 rev_partner_idx[has_rev_match]
             ]
 
-            # ------- ALIGN and VISUALISATION ------- 
-            # the data sets need to be in the same order as the input of load_anndatas function
             slice_1_df = pd.DataFrame({'index': range(embd0.shape[0]),
                                     'x': slice_1.obsm['spatial'][:,0],
-                                    'y': slice_1.obsm['spatial'][:,1]}) #'celltype': st_visium.obs['annotation']
+                                    'y': slice_1.obsm['spatial'][:,1]})
             slice_2_df = pd.DataFrame({'index': range(embd1.shape[0]),
                                     'x': slice_2.obsm['spatial'][:,0],
-                                    'y': slice_2.obsm['spatial'][:,1]}) #'celltype': st_visium.obs['annotation']
+                                    'y': slice_2.obsm['spatial'][:,1]})
 
-            # creating the matrix for 3D matching
             matching = np.array([range(index.shape[0]), best])
-            #best_match = distance[:,0]
 
-            # plot 3D alignment in export directory
             multi_align = match_3D_multi(slice_1_df, slice_2_df, matching,meta=None,
                                 scale_coordinate=False, subsample_size= 150)
 
-            # ---------- CONCATENATE ----------
             section_ids = ["slice_1", "slice_2"]
             adata_concat = slice_1.concatenate(
                 slice_2,
@@ -254,51 +210,44 @@ def run_pairwise(adata=None,
                 batch_categories=section_ids,
                 index_unique=None,
             )
- 
-            # -- spatial_aligned from match_3D_multi (display coordinates) --
+
             dfA = multi_align.dataset_A[["x", "y"]]
             dfB = multi_align.dataset_B[["x", "y"]]
             aligned_df = pd.concat([dfA, dfB], axis=0, ignore_index=True)
             adata_concat.obsm["spatial_aligned"] = aligned_df.to_numpy()
- 
-            # -- matched partner coordinates (post-ICP coords of matched cell in other slice) --
+
             adata_concat.obsm["spatial_match_partner"] = np.vstack([
-                partner_coords_s1,   # for slice_1 cells: their partner in slice_2
-                partner_coords_s2,   # for slice_2 cells: their partner in slice_1
+                partner_coords_s1,
+                partner_coords_s2,
             ])
- 
-            # -- match partner index (index into the OTHER slice, -1 = unmatched) --
+
             adata_concat.obs["match_partner_idx"] = np.concatenate([
-                rev_partner_idx,     # slice_1 cells → index in slice_2
-                fwd_partner_idx,     # slice_2 cells → index in slice_1
+                rev_partner_idx,
+                fwd_partner_idx,
             ]).astype(int)
 
-            # -- which slice the partner lives in --
             adata_concat.obs["match_partner_slice"] = (
                 ["slice_2"] * n1 + ["slice_1"] * n2
             )
- 
-            # -- cosine similarity of the match --
+
             cos_sim_s1 = np.full(n1, np.nan)
             cos_sim_s1[has_rev_match] = rev_cosine_sim[has_rev_match]
             adata_concat.obs["match_cosine_sim"] = np.concatenate([
-                cos_sim_s1,          # slice_1 cells
-                fwd_cosine_sim,      # slice_2 cells
+                cos_sim_s1,
+                fwd_cosine_sim,
             ])
 
-            # SLAT alignment file 
             out_h5ad = os.path.join(output_adata, f"Sim_Alignment_slice{sid1}_vs_slice{sid2}_SLAT.h5ad")
             adata_concat.write(out_h5ad)
-            
+
             try:
-                # plotting the alignment for initial analyis 
                 img_path = os.path.join(img_dir, f"SLAT_slice{sid1}_vs_slice{sid2}.png")
                 plot_3D_alignment_custom(multi_align, matching, sid1, sid2, img_path)
-    
+
             except UnboundLocalError:
                 print("Ignoring SC-SLAT c_map bug; skipping line coloring.")
 
-# loading all mice into the dataset
+
 def parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument(
@@ -307,7 +256,6 @@ def parse_args():
         help="Dataset name without extension (e.g. bins_X, bins_Y, spots_Z)",
     )
     return ap.parse_args()
-
 
 if __name__ == "__main__":
     import os
@@ -323,8 +271,7 @@ if __name__ == "__main__":
 
     if not os.path.exists(data_path):
         raise FileNotFoundError(data_path)
-    
-    # ---- choose alpha based on dataset type ----
+
     if dataset.startswith("bins_"):
         alpha = 90
     elif dataset.startswith("spots_"):
@@ -347,7 +294,7 @@ if __name__ == "__main__":
     print(f"Running dataset: {dataset}")
     print(f"Output dir: {outdir}")
 
-    run_pairwise(adata=adata, 
+    run_pairwise(adata=adata,
                 outdir=outdir,
                 output_adata=output_adata,
                 img_dir=output_images,

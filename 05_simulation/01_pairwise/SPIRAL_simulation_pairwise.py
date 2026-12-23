@@ -1,7 +1,4 @@
 #!/usr/bin/env python3
-# SPIRAL pairwise on simulation data with resume/skip
-# - Mid files: /algorithm-data/spiral/simulation/<stem>/
-# - Final coords: /results/simulation_pairwise/SPIRAL/<stem>/pair_i_j/new_coord_s{i}_s{j}_modify.csv
 
 import os
 import sys
@@ -17,7 +14,6 @@ import scipy.sparse as sp
 import torch
 from sklearn.neighbors import NearestNeighbors
 
-# Prefer GitHub SPIRAL if present (optional)
 SPIRAL_REPO = "/dcs04/hicks/data/multi-sample-alignment-benchmark/code/guan/envs_github/SPIRAL"
 if os.path.isdir(SPIRAL_REPO) and SPIRAL_REPO not in sys.path:
     sys.path.insert(0, SPIRAL_REPO)
@@ -27,8 +23,9 @@ from spiral.utils import layer_map
 from spiral.layers import MeanAggregator
 from spiral.CoordAlignment import CoordAlignment
 
-# -------- POT compatibility patch (POT>=0.9 has no ot.gromov.cg) --------
 import ot
+
+
 def _gwd_fgw(self, M, C1, C2, p, q, G_init=None, alpha=0.5, armijo=False, **kwargs):
     return ot.gromov.fused_gromov_wasserstein(
         M, C1, C2,
@@ -41,13 +38,12 @@ def _gwd_fgw(self, M, C1, C2, p, q, G_init=None, alpha=0.5, armijo=False, **kwar
         log=False,
     )
 CoordAlignment.gwd = _gwd_fgw
-# -----------------------------------------------------------------------
 
 SIM_DIR = Path("/dcs04/hicks/data/multi-sample-alignment-benchmark/processed-data/simulation")
 ALGO_ROOT = Path("/dcs04/hicks/data/multi-sample-alignment-benchmark/algorithm-data/spiral/simulation")
 FINAL_ROOT = Path("/dcs04/hicks/data/multi-sample-alignment-benchmark/results/simulation_pairwise/SPIRAL")
 
-KNN = 6  # edge_KNN_6.csv
+KNN = 6
 
 
 def ensure_spatial(adata, name):
@@ -99,7 +95,6 @@ def write_gtt_inputs_for_slice(stem, adata_slice, gtt_dir, sid):
     a = adata_slice.copy()
     a.obs_names = [f"{stem}_s{sid}_{x}" for x in a.obs_names.astype(str)]
 
-    # features
     X = a.X
     if sp.issparse(X):
         X = X.toarray()
@@ -108,7 +103,6 @@ def write_gtt_inputs_for_slice(stem, adata_slice, gtt_dir, sid):
     feat_path = gtt_dir / f"{stem}_s{sid}_features-1.txt"
     feat.to_csv(feat_path)
 
-    # meta (batch required)
     meta = pd.DataFrame(index=a.obs_names)
     meta["batch"] = str(sid)
     for col in ["domain_true", "cell_type_true"]:
@@ -117,12 +111,10 @@ def write_gtt_inputs_for_slice(stem, adata_slice, gtt_dir, sid):
     meta_path = gtt_dir / f"{stem}_s{sid}_label-1.txt"
     meta.to_csv(meta_path)
 
-    # coords
     pos = pd.DataFrame(a.obsm["spatial"], index=a.obs_names, columns=["x", "y"])
     pos_path = gtt_dir / f"{stem}_s{sid}_positions-1.txt"
     pos.to_csv(pos_path)
 
-    # edges
     edge_path = gtt_dir / f"{stem}_s{sid}_edge_KNN_{KNN}.csv"
     write_edge_knn_colon(a.obs_names.tolist(), a.obsm["spatial"], edge_path, k=KNN)
 
@@ -234,7 +226,7 @@ def parse_default_subsample(stem, n_bins, n_cell):
         return n_bins
     if stem.startswith("cell_obs_sectioned_"):
         return n_cell
-    return None  # spots full slice
+    return None
 
 
 def file_nonempty(p: Path) -> bool:
@@ -266,7 +258,6 @@ def run_one_dataset(h5ad_path: Path, n_per_slice: int | None, skip_existing: boo
     final_root = FINAL_ROOT / stem
     final_root.mkdir(parents=True, exist_ok=True)
 
-    # prepare per-slice inputs (reuse if present)
     feat_files, edge_files, meta_files, coord_files = {}, {}, {}, {}
     for sid in slices:
         feat_path = gtt_dir / f"{stem}_s{sid}_features-1.txt"
@@ -312,7 +303,6 @@ def run_one_dataset(h5ad_path: Path, n_per_slice: int | None, skip_existing: boo
         print("-" * 80)
         print(f"[RUN] {stem} {pair_tag}")
 
-        # If embed exists, reuse it to save time
         if skip_existing and file_nonempty(out_embed):
             embed_file = str(out_embed)
             print(f"[REUSE] embed exists: {out_embed}")
@@ -366,7 +356,6 @@ def main():
     for p in files:
         n_per_slice = parse_default_subsample(p.stem, args.n_per_slice_bins, args.n_per_slice_cell)
         run_one_dataset(p, n_per_slice, skip_existing=args.skip_existing, skip_inputs=args.skip_inputs)
-
 
 if __name__ == "__main__":
     main()

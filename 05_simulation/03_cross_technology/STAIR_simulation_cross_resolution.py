@@ -9,15 +9,12 @@ import random
 random.seed(42)
 
 import numpy as np
-np.random.seed(42)                 
+np.random.seed(42)
 
 import pandas as pd
 import anndata as ad
 import scanpy as sc
 import matplotlib.pyplot as plt
-
-#from STAIR.emb_alignment import Emb_Align
-#from STAIR.utils import *
 
 import sys
 import argparse
@@ -31,7 +28,6 @@ from STAIR.utils import *
 
 from scipy.stats import spearmanr
 
-#import rpy2.robjects as ro --> specify the path of the R enviroment, safer option 
 import os
 print("R in PATH:", os.popen("which R").read())
 
@@ -39,7 +35,6 @@ import rpy2.robjects as ro
 from rpy2.robjects import r, numpy2ri
 numpy2ri.activate()
 
-# load mclust
 r('.libPaths("/users/jmatthia/R/4.3")')
 r('library(mclust)')
 
@@ -48,10 +43,9 @@ print(rpy2.__file__)
 import rpy2
 rpy2.__version__
 
-# Check PyTorch and CUDA versions
 import torch
-torch.manual_seed(42)              # <-- added
-torch.cuda.manual_seed_all(42)     # <-- added
+torch.manual_seed(42)
+torch.cuda.manual_seed_all(42)
 
 print("Torch version:", torch.__version__)
 print("CUDA available:", torch.cuda.is_available())
@@ -77,39 +71,26 @@ def run_pairwise(adata=None,
     adata = ad.concat(slices, join="inner", label="batch", keys=key_order, uns_merge="unique")
     adata.obs["slice_id"] = adata.obs["batch"].astype(str)
 
-    # for HGAT slice_order: EXACT order you want (not unique() randomness)
     print("----------------------- ORDER", key_order, "-----------------------")
     print("----------------------- ORDER", adata.obs["slice_id"].unique(), "-----------------------")
 
-    # Construct the model
     emb_align = Emb_Align(adata, batch_key='batch', result_path=output_model, device=used_device)
     emb_align.prepare()
 
-    # Preprocessing
     emb_align.preprocess()
     emb_align.latent()
 
-    # Construct the heterogeneous graph
     emb_align.prepare_hgat( spatial_key = 'spatial',
                             slice_order = key_order)
 
-    # learning & integrating
     emb_align.train_hgat(gamma = 0.8, epoch_hgat = 150)
     adata, atte = emb_align.predict_hgat()
     atte.to_csv(f'{output_model}/attention.csv')
 
-    # clustering of spatial embedding
     adata = cluster_func(adata, clustering='mclust', use_rep='STAIR', cluster_num=6, key_add='STAIR')
 
-    # Visualization
     sc.pp.neighbors(adata, use_rep='STAIR')
     sc.tl.umap(adata, min_dist=0.2)
-
-    # 3D reconstruction using attention scores
-    #dists = sort_slices(atte) # start='s1' could add this, but this let's STAIR choose by itself 
-    #adata.obs['z_rec'] = adata.obs['technology'].map(dists)
-
-    #keys_order = adata.obs[['technology', 'z_rec']].drop_duplicates().sort_values('z_rec', ascending=False)['technology'].tolist()
 
     loc_align = Loc_Align(adata, batch_key='batch', batch_order=key_order, result_path="/dcs04/hicks/data/multi-sample-alignment-benchmark/results/colon_pairwise/3D/STAIR")
 
@@ -131,8 +112,6 @@ def run_pairwise(adata=None,
     adata.write(out_h5ad)
 
 
-    
-    
 def parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument(
@@ -142,46 +121,42 @@ def parse_args():
     )
     return ap.parse_args()
 
-    
 if __name__ == "__main__":
- 
+
     args = parse_args()
-    suffix = args.dataset  # "X", "Y", or "Z"
- 
+    suffix = args.dataset
+
     input_dir = "/dcs04/hicks/data/multi-sample-alignment-benchmark/processed-data/simulation"
     base_outdir = "/dcs04/hicks/data/multi-sample-alignment-benchmark/results/sim_data/cross_tech/stair"
- 
+
     tech_configs = [
         ("bins",               f"bins_{suffix}",               20),
         ("cell_obs_sectioned", f"cell_obs_sectioned_{suffix}",  60),
         ("spots",              f"spots_{suffix}",              150),
     ]
- 
-    # load all three techs
+
     tech_adatas = {}
     for tech_label, dset_name, _ in tech_configs:
         path = os.path.join(input_dir, f"{dset_name}.h5ad")
         if not os.path.exists(path):
             raise FileNotFoundError(path)
         tech_adatas[tech_label] = sc.read_h5ad(path)
- 
- 
-    # get slice IDs (assumed shared across techs)
+
     first_tech = tech_configs[0][0]
     slice_ids = sorted(tech_adatas[first_tech].obs["slice_id"].unique().tolist())
- 
+
     for sid in slice_ids:
         print(f"\n{'='*60}")
         print(f"Cross-tech alignment for slice {sid}, dataset {suffix}")
         print(f"{'='*60}")
- 
+
         parts = []
         for tech_label, _, _ in tech_configs:
             ad_i = tech_adatas[tech_label][tech_adatas[tech_label].obs["slice_id"] == sid].copy()
             ad_i.obs["slice_id_number"]=ad_i.obs["slice_id"]
-            ad_i.obs["slice_id"] = tech_label  # overwrite: slice_id = tech name
+            ad_i.obs["slice_id"] = tech_label
             parts.append(ad_i)
- 
+
         adata_combined = ad.concat(parts)
 
         output_adata = os.path.join(base_outdir, f"adata_results_{suffix}")
@@ -194,4 +169,3 @@ if __name__ == "__main__":
                     output_model=output_model,
                     key_order= [tech_label for tech_label, _, _ in tech_configs],
                     slice_number=sid)
-        

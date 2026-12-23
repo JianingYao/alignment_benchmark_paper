@@ -12,7 +12,6 @@ import warnings
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 
-# ------------------ SANTO repo + imports ------------------
 SANTO_ROOT = "/dcs04/hicks/data/multi-sample-alignment-benchmark/code/guan/envs_github/SANTO"
 os.chdir(SANTO_ROOT)
 if SANTO_ROOT not in sys.path:
@@ -21,15 +20,11 @@ if SANTO_ROOT not in sys.path:
 from SANTO_utils import santo
 
 
-# ------------------ Defaults (based on your sim sizes) ------------------
 def default_subsample_n(stem: str):
-    # bins_*: huge -> MUST subsample per slice
     if stem.startswith("bins_"):
         return 6000
-    # cell_*: 600k total -> subsample recommended
     if stem.startswith("cell_obs_sectioned_"):
         return 6000
-    # spots_*: ~4,356 per slice -> OK to keep full slice
     if stem.startswith("spots_"):
         return None
     return 6000
@@ -78,10 +73,9 @@ def all_pairs(slice_ids):
     for i in range(len(slice_ids)):
         for j in range(i + 1, len(slice_ids)):
             pairs.append((slice_ids[i], slice_ids[j]))
-    return pairs  # 45 pairs for 10 slices
+    return pairs
 
 
-# --------- CRITICAL FIX HERE: backed subset -> to_memory() ----------
 def load_subsampled_slice(adata_backed, slice_to_idx, sid, n, seed, label):
     idx_all = slice_to_idx[sid]
 
@@ -91,18 +85,15 @@ def load_subsampled_slice(adata_backed, slice_to_idx, sid, n, seed, label):
     else:
         idx = idx_all
 
-    # sorting is nicer for backed IO
     idx = np.sort(idx)
 
-    # In backed mode, you cannot .copy() without filename.
-    # Use .to_memory() to load the subset into RAM.
     view = adata_backed[idx, :]
     sub = view.to_memory()
 
     sub = ensure_spatial(sub, label)
     sub.uns["subsample_meta"] = {"n_subsample": None if n is None else int(n), "seed": int(seed)}
     sub.uns["slice_id_value"] = str(sid)
-    sub.obs["__orig_idx__"] = idx  # helpful for debugging / traceability
+    sub.obs["__orig_idx__"] = idx
     return sub
 
 
@@ -160,7 +151,6 @@ def main():
     print("[SUBSAMPLE] n_per_slice =", n_per_slice)
     print("[SANTO args]", {k: str(v) for k, v in santo_args.items()})
 
-    # backed read to avoid loading bins_* huge matrices into RAM
     adata = sc.read_h5ad(in_path, backed="r")
 
     if "slice_id" not in adata.obs.columns:
@@ -171,7 +161,6 @@ def main():
     obs_slice = adata.obs["slice_id"].to_numpy()
     slice_ids = get_slice_ids(obs_slice)
 
-    # build indices per slice (cast to int32 to reduce RAM)
     slice_to_idx = {}
     for sid in slice_ids:
         slice_to_idx[sid] = np.where(obs_slice == sid)[0].astype(np.int32)
@@ -218,7 +207,6 @@ def main():
 
     print("\n[DONE] Finished:", stem)
     print("[OUT]", out_dir)
-
 
 if __name__ == "__main__":
     main()
