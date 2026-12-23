@@ -2,44 +2,41 @@
 
 This repository contains analysis code for a benchmark study of 3D tissue alignment and registration methods for spatial omics data. The workflows cover preprocessing, pairwise section alignment, 3D reconstruction, cross-technology registration, common coordinate framework alignment, simulated data experiments, and evaluation metrics.
 
+![Overview of spatial transcriptomics data, alignment methods, benchmark tasks, and evaluation metrics](Figure_intro.png)
+
 ## Abstract
-Recent advancements in technologies to profile transcriptomics, proteomics, and chromatin accessibility 
-have led to the generation of spatial atlas with consecutive tissue sections within a
-donor, single tissue sections across donors, or with one tissue block using non-consecutive and
-serial sections. An important data analysis task is to align these tissue sections in a pairwise
-manner or to either reconstruct a 3D tissue block or to register to common coordinate framework.
-Although several alignment and registration algorithms have been developed, there currently
-lacks a benchmark to systematically evaluate their performance. Here, we present a benchmark
-evaluation of 14 algorithms to perform 3D tissue alignment and registration to evaluate their
-performance and usability. Using both synthetic and experimentally derived datasets spanning
-multiple tissue types and spatial technologies, we evaluate these methods using gene-based accuracy 
-metrics as well as cell-type and spatial-domain alignment accuracy. Although SPACEL
-and INSPIRE showed the most consistent performance across tasks, we found that no single
-algorithm is universally optimal, with performance strongly depending on both the alignment
-task and the spatial transcriptomic acquisition technology. In addition, deep-learning methods
-adapted more effectively to increasing data complexity compared to optimal transport methods.
-Finally, we provide practical recommendations for users and developers which offers a road map
-to for future methods development in 3D tissue alignment and registration for spatial omics.
+
+Recent advances in spatial omics have enabled tissue atlases spanning serial sections, donors, and experimental technologies. Aligning these datasets is essential for comparing spatial organization, reconstructing three-dimensional tissue architecture, and registering sections to a common coordinate framework. However, systematic comparisons of alignment accuracy, computational efficiency, and usability remain limited. Here, we benchmarked 15 tissue alignment and registration algorithms using experimental and simulated spatial transcriptomics datasets across pairwise alignment, three-dimensional reconstruction, cross-resolution alignment, and atlas registration tasks. We assessed spatial-domain and cell-type correspondence, spatial gene-expression similarity, computational scalability, and usability. Simulated datasets with known spatial coordinates additionally enabled direct evaluation of geometric accuracy and reconstruction stability. No single method performed best across all settings: performance depended on the task, spatial resolution, and tissue characteristics, and strong pairwise alignment did not necessarily translate into reliable three-dimensional reconstruction. Evaluation metrics captured complementary aspects of alignment quality, highlighting the importance of using multiple criteria for comprehensive assessment. These findings provide practical guidance for method selection and identify priorities for improving the accuracy, scalability, and accessibility of spatial omics alignment.
+
+## Benchmarked Algorithms
+
+We evaluated 15 algorithms across the study. The set of methods varied by task and dataset.
+
+GPSA, INSPIRE, PASTE, PASTE2, SANTO, SLAT, SPACEL, Spateo, SPIRAL, STaCker, STAIR, STalign, STAligner, STitch3D, and STUtility.
 
 ## Repository Structure
 
-| Directory | Description |
+| Directory | Contents |
 | --- | --- |
-| `01_preprocessing/` | Dataset preprocessing and quality-control notebooks/scripts for DLPFC, MERFISH, Visium, Visium HD, and Xenium data. |
-| `02_pairwise_alignment/` | Pairwise alignment workflows for DLPFC and mouse MERFISH datasets across benchmarked methods. |
-| `03_3D_reconstruction /` | 3D reconstruction workflows across benchmarked methods. |
-| `04_cross_technology/` | Cross-platform alignment workflows for pairwise and 3D colon spatial omics experiments. |
-| `05_simulated_data/` | Simulated experiment organization for pairwise, 3D reconstruction, cross-technology, and scalability tasks. |
-| `06_CCF/` | Common coordinate framework alignment scripts. |
-| `07_evaluation_metrics /` | Metric scripts for coordinate accuracy, gene feature similarity, scalability, and simulated-data evaluation. |
+| [01_preprocessing](01_preprocessing/) | Prepare human DLPFC, mouse hypothalamus, and human colon datasets and build the Zhuang mouse brain atlas reference. |
+| [02_pairwise_alignment](02_pairwise_alignment/) | Align pairs of human dorsolateral prefrontal cortex (DLPFC) Visium sections and mouse hypothalamus MERFISH sections within donors. |
+| [03_3D_reconstruction](03_3D_reconstruction/) | Reconstruct the mouse primary motor cortex from serial MERFISH sections. |
+| [04_cross_resolution](04_cross_resolution/) | Align human colon cancer sections profiled with Visium, Visium HD, and Xenium in pairwise and three-dimensional analyses. |
+| [05_simulation](05_simulation/) | Generate matched cell-, bin-, and spot-level datasets with ALBIS and run pairwise alignment, 3D reconstruction, cross-resolution alignment, and scalability experiments. |
+| [06_CCF](06_CCF/) | Register Zhuang mouse brain sections to a common coordinate framework (CCF) using STalign and STAIR. |
+| [07_evaluation](07_evaluation/) | Evaluate label correspondence, gene expression similarity, geometric accuracy, tissue correspondence, and agreement between metrics. Monitor runtime and peak memory usage. |
 
 ## Using This Repository
 
-The code is organized by analysis stage. A typical workflow starts with preprocessing, runs one or more alignment methods for the relevant task, and then applies the evaluation scripts:
+1. For experimental data, start with [preprocessing](01_preprocessing/) and select the workflow for your alignment task. For simulated data, start with [data generation](05_simulation/00_data_simulation/).
+2. Install the dependencies for the selected method and update the input and output paths in its script or notebook.
+3. Use the [evaluation scripts](07_evaluation/) to score the aligned coordinates. Run the following commands from the repository root to list available metrics and inspect the inputs for mutual nearest neighbor (MNN) accuracy.
 
-1. Prepare or quality-control input datasets in `01_preprocessing/`.
-2. Run task-specific alignment workflows in `02_pairwise_alignment/`, `03_3D_reconstruction /`, `04_cross_technology/`, or `06_CCF/`.
-3. Evaluate outputs with scripts in `07_evaluation_metrics /`.
+```bash
+python 07_evaluation/evaluate.py --help
+python 07_evaluation/evaluate.py mnn --help
+```
 
-Individual scripts and notebooks are method- and dataset-specific. Before running a workflow, update local input/output paths and install the dependencies required by the corresponding alignment package.
+## Citation
 
+Preprint **doi:** [https://doi.org/10.64898/2026.11.23.768628](https://doi.org/10.64898/2026.11.23.768628)
