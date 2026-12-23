@@ -14,9 +14,6 @@ import scipy.sparse as sp
 import torch
 from sklearn.neighbors import NearestNeighbors
 
-# ----------------------------
-# Prefer GitHub SPIRAL if present
-# ----------------------------
 SPIRAL_REPO = "/dcs04/hicks/data/multi-sample-alignment-benchmark/code/guan/envs_github/SPIRAL"
 if os.path.isdir(SPIRAL_REPO) and SPIRAL_REPO not in sys.path:
     sys.path.insert(0, SPIRAL_REPO)
@@ -26,9 +23,6 @@ from spiral.utils import layer_map
 from spiral.layers import MeanAggregator
 from spiral.CoordAlignment import CoordAlignment
 
-# ----------------------------
-# POT>=0.9 compatibility patch
-# ----------------------------
 import ot
 
 
@@ -47,10 +41,8 @@ def _gwd_fgw(self, M, C1, C2, p, q, G_init=None, alpha=0.5, armijo=False, **kwar
         log=False,
     )
 
-
 CoordAlignment.gwd = _gwd_fgw
 
-# ------------------ Inputs (fixed colon data) ------------------
 VISIUM_PATH = Path(
     "/dcs04/hicks/data/multi-sample-alignment-benchmark/processed-data/human_colon_visium/Visium_V2_Human_Colon_Cancer_P2_qc_filtered.h5ad"
 )
@@ -61,7 +53,6 @@ XENIUM_PATH = Path(
     "/dcs04/hicks/data/multi-sample-alignment-benchmark/processed-data/human_colon_xenium/Xenium_P2_qc_filtered_with_image.h5ad"
 )
 
-# ------------------ Outputs ------------------
 ALGO_ROOT = Path(
     "/dcs04/hicks/data/multi-sample-alignment-benchmark/algorithm-data/spiral/colon_pairwise_fixed/P2CRC"
 )
@@ -552,7 +543,6 @@ def main():
     print("\n[DONE] Requested fixed colon SPIRAL pairwise alignment finished.")
     print(f"[MID] {ALGO_ROOT}")
     print(f"[OUT] {FINAL_ROOT}")
-
 
 if __name__ == "__main__":
     main()

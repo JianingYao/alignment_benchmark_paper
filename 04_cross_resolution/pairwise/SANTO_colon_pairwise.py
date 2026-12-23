@@ -13,7 +13,6 @@ import numpy as np
 import scanpy as sc
 import torch
 
-# ------------------ SANTO repo + imports ------------------
 SANTO_ROOT = "/dcs04/hicks/data/multi-sample-alignment-benchmark/code/guan/envs_github/SANTO"
 os.chdir(SANTO_ROOT)
 if SANTO_ROOT not in sys.path:
@@ -21,7 +20,6 @@ if SANTO_ROOT not in sys.path:
 
 from SANTO_utils import santo
 
-# ------------------ Inputs: fixed colon data ------------------
 VISIUM_PATH = Path(
     "/dcs04/hicks/data/multi-sample-alignment-benchmark/processed-data/human_colon_visium/Visium_V2_Human_Colon_Cancer_P2_qc_filtered.h5ad"
 )
@@ -32,13 +30,11 @@ XENIUM_PATH = Path(
     "/dcs04/hicks/data/multi-sample-alignment-benchmark/processed-data/human_colon_xenium/Xenium_P2_qc_filtered_with_image.h5ad"
 )
 
-# ------------------ Outputs ------------------
 OUT_ROOT = Path(
     "/dcs04/hicks/data/multi-sample-alignment-benchmark/results/colon_pairwise/SANTO/adata_results_fixed"
 )
 OUT_ROOT.mkdir(parents=True, exist_ok=True)
 
-# ------------------ Runtime controls ------------------
 RETRY_STAGE = int(os.getenv("SANTO_RETRY_STAGE", "0"))
 SUBSAMPLE_SEED = int(os.getenv("SANTO_SUBSAMPLE_SEED", "0"))
 FORCE_RERUN_EXISTING = os.getenv("SANTO_FORCE_RERUN_EXISTING", "0") == "1"
@@ -120,7 +116,6 @@ def ensure_path_exists(path: Path):
         raise FileNotFoundError(f"Input file not found: {path}")
 
 
-
 def ensure_spatial(adata: ad.AnnData, name: str) -> ad.AnnData:
     if "spatial" in adata.obsm:
         return adata
@@ -149,7 +144,6 @@ def ensure_spatial(adata: ad.AnnData, name: str) -> ad.AnnData:
         f"obsm keys={list(adata.obsm.keys())}; "
         f"obs columns sample={list(adata.obs.columns[:20])}"
     )
-
 
 
 def maybe_subsample_adata(adata: ad.AnnData, n: int | None, seed: int = 0) -> ad.AnnData:
@@ -181,7 +175,6 @@ def maybe_subsample_adata(adata: ad.AnnData, n: int | None, seed: int = 0) -> ad
     return sub
 
 
-
 def clear_memory():
     gc.collect()
     if torch.cuda.is_available():
@@ -190,7 +183,6 @@ def clear_memory():
             torch.cuda.ipc_collect()
         except Exception:
             pass
-
 
 
 def is_memory_related_error(exc: Exception) -> bool:
@@ -214,7 +206,6 @@ def is_memory_related_error(exc: Exception) -> bool:
     return any(marker in msg for marker in memory_markers)
 
 
-
 def build_args() -> easydict.EasyDict:
     args = easydict.EasyDict({})
     args.epochs = 40
@@ -228,12 +219,10 @@ def build_args() -> easydict.EasyDict:
     return args
 
 
-
 def get_output_paths(tag: str) -> tuple[Path, Path]:
     out_src = OUT_ROOT / f"SANTO_{tag}_src_aligned.h5ad"
     out_tgt = OUT_ROOT / f"SANTO_{tag}_tgt_ref.h5ad"
     return out_src, out_tgt
-
 
 
 def handle_existing_outputs(tag: str) -> bool:
@@ -261,14 +250,12 @@ def handle_existing_outputs(tag: str) -> bool:
     return False
 
 
-
 def load_one_dataset(path: Path, name: str) -> ad.AnnData:
     print(f"[LOAD] {name}: {path}")
     ensure_path_exists(path)
     adata = sc.read_h5ad(path)
     adata = ensure_spatial(adata, name)
     return adata
-
 
 
 def run_alignment_once(src: ad.AnnData, tgt: ad.AnnData, src_name: str, tgt_name: str, args, tag: str):
@@ -308,7 +295,6 @@ def run_alignment_once(src: ad.AnnData, tgt: ad.AnnData, src_name: str, tgt_name
     src.write_h5ad(out_src, compression="gzip")
     print(f"[SAVE] {out_tgt}")
     tgt.write_h5ad(out_tgt, compression="gzip")
-
 
 
 def run_selected_pair(pair_index: int):
@@ -357,7 +343,6 @@ def run_selected_pair(pair_index: int):
         clear_memory()
 
 
-
 def main():
     args = parse_args()
 
@@ -370,7 +355,6 @@ def main():
 
     print("\n[DONE] Requested fixed colon SANTO pairwise alignment(s) finished.")
     print(f"[OUT] {OUT_ROOT}")
-
 
 if __name__ == "__main__":
     main()
