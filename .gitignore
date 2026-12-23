@@ -1,0 +1,6 @@
+archive/
+
+**/*/[Rr][Ee][Aa][Dd][Mm][Ee]
+**/*/[Rr][Ee][Aa][Dd][Mm][Ee].*
+
+.DS_Store
