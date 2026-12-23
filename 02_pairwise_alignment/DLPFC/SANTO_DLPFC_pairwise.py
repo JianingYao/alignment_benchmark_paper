@@ -17,7 +17,6 @@ import numpy as np
 import scanpy as sc
 import torch
 
-
 SANTO_ROOT = "/dcs04/hicks/data/multi-sample-alignment-benchmark/code/guan/envs_github/SANTO"
 os.chdir(SANTO_ROOT)
 if SANTO_ROOT not in sys.path:
@@ -29,7 +28,6 @@ try:
 except Exception:
     from SANTO_utils_ori import santo
     IMPORT_USED = "SANTO_utils_ori"
-
 
 INPUT_DIR = Path(
     "/dcs04/hicks/data/multi-sample-alignment-benchmark/algorithm-data/maskgraphene/dlpfc/Final_processed_data"
@@ -259,7 +257,6 @@ def main():
 
     pair_label, src_id, tgt_id = load_pair_from_tsv(task_index)
     run_one_pair(pair_label, src_id, tgt_id)
-
 
 if __name__ == "__main__":
     main()

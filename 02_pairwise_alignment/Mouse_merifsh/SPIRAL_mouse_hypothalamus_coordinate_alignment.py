@@ -1,48 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
-"""
-MERFISH-friendly SPIRAL coordinate alignment utilities.
-
-This module provides:
-    - kl_divergence_backend: pairwise KL divergence helper using POT backend
-    - CoordAlignment: R-free version of SPIRAL's coordinate alignment
-
-Expected inputs for CoordAlignment
-----------------------------------
-input_file: [meta_file_list, coord_file_list, embed_file, cluster_file]
-
-1. meta_file_list
-   - list of CSV paths
-   - each has index = cell IDs, column "batch" (can be anything; not strictly required
-     if cluster_file already has batch info, but kept for compatibility).
-
-2. coord_file_list
-   - list of CSV paths
-   - each has index = cell IDs, columns "x", "y".
-
-3. embed_file
-   - CSV path with index = cell IDs, columns = embedding dims (e.g., GTT_0, ...).
-
-4. cluster_file
-   - CSV path with index = cell IDs
-   - columns: "clusters", "batch"
-     (this is what you showed in your example:
-        ,clusters,batch
-        cell1,1,mouse_10_-0.04
-        cell2,1,mouse_10_-0.04
-        ...
-      )
-
-ub:
-   - list of batch identifiers (e.g. ["mouse_10_-0.04", "mouse_10_-0.09"])
-     that must match the "batch" column in cluster_file.
-
-Result:
-   - CoordAlignment.New_Coord:
-       DataFrame indexed by cell IDs with columns ["x", "y", "clusters", "batch"]
-       containing aligned coordinates for shared clusters, and original coordinates
-       for non-shared clusters (no R/rpy2 required).
-"""
 
 from __future__ import annotations
 
@@ -52,21 +8,7 @@ import ot
 
 
 def kl_divergence_backend(X: np.ndarray, Y: np.ndarray) -> np.ndarray:
-    """
-    Returns pairwise KL divergence (over all pairs of samples) of two matrices X and Y.
-
-    Uses POT backend for speed.
-
-    Parameters
-    ----------
-    X : array-like, shape (n_samples, n_features)
-    Y : array-like, shape (m_samples, n_features)
-
-    Returns
-    -------
-    D : np.ndarray, shape (n_samples, m_samples)
-        Pairwise KL divergence matrix.
-    """
+    """Returns pairwise KL divergence (over all pairs of samples) of two matrices X and Y."""
     X = np.asarray(X, dtype=float)
     Y = np.asarray(Y, dtype=float)
 
@@ -88,46 +30,7 @@ def kl_divergence_backend(X: np.ndarray, Y: np.ndarray) -> np.ndarray:
 
 
 class CoordAlignment:
-    """
-    R-free adaptation of SPIRAL's CoordAlignment.
-
-    Workflow:
-        1. Choose reference batch = batch with the largest number of clusters.
-        2. For each other batch and each shared cluster:
-            - compute GW coupling between the two clusters (embedding + spatial)
-            - map target coordinates via barycentric projection (weighted_mean or mean).
-        3. For spots not in any shared cluster, keep original coordinates.
-
-    Parameters
-    ----------
-    input_file : list
-        [meta_file_list, coord_file_list, embed_file, cluster_file]
-        See module docstring for details.
-    output_dirs : str
-        Directory where intermediate files and final coordinates will be written.
-    ub : list
-        Batch labels (e.g., slice IDs) used in cluster_file's "batch" column.
-    flags : str
-        Suffix used in output file naming, e.g. "_mouse_10_-0.04_mouse_10_-0.09".
-    clust_cate : str
-        Name of cluster column (e.g., "louvain") – used only for output naming.
-    R_dirs : str or None
-        Ignored in this R-free version; kept for API compatibility.
-    alpha : float, default: 0.5
-        Weight between feature and spatial terms in GW.
-    dissimilarity : {"euc", "euclidean", "kl"}, default "euc"
-        Distance/dissimilarity on embeddings.
-    norm : bool, default False
-        Whether to normalize spatial distances by min positive distance.
-    loss_fun : str, default "square_loss"
-        GW loss function.
-    nx : POT backend instance, default ot.backend.NumpyBackend()
-        Backend used inside GW computations.
-    numItermax : int, default 200
-        Max iterations for solver.
-    types : {"weighted_mean", "mean"}, default "weighted_mean"
-        How to compute barycentric projection of target coordinates.
-    """
+    """R-free adaptation of SPIRAL's CoordAlignment."""
 
     def __init__(
         self,
@@ -136,7 +39,7 @@ class CoordAlignment:
         ub,
         flags,
         clust_cate,
-        R_dirs=None,  # kept for compatibility; not used
+        R_dirs=None,
         alpha=0.5,
         dissimilarity="euc",
         norm=False,
@@ -169,19 +72,6 @@ class CoordAlignment:
         self.AlignCoordShared(self.embed, self.Coord, self.cc, self.ub, self.types)
         self.AlignCoordSpecific(self.Coord, self.ub)
 
-        # out_path = (
-        #     self.output_dirs
-        #     + "gtt_new_coordinate"
-        #     + self.flags
-        #     + "_"
-        #     + self.clust_cate
-        #     + ".csv"
-        # )
-        # self.New_Coord.to_csv(out_path)
-
-    # ------------------------------------------------------------------
-    # Input handling
-    # ------------------------------------------------------------------
     def inputs(
         self,
         meta_file,
@@ -191,39 +81,24 @@ class CoordAlignment:
         ub,
         znoise_dim=4,
     ):
-        """
-        Load embedding, meta, coords, and cluster annotations.
-
-        Assumes:
-            - embed_file: CSV, index = cell IDs, columns = embedding dims
-            - cluster_file: CSV, index = cell IDs, columns "clusters","batch"
-            - coord_file_list: each CSV has index = cell IDs, cols "x","y"
-            - meta_file_list: not strictly required for batch (we use clusters),
-              but kept for compatibility.
-        """
-        # embedding
+        """Load embedding, meta, coords, and cluster annotations."""
         embed = pd.read_csv(embed_file, header=0, index_col=0)
-        # drop noise dims at front (SPIRAL structure: [z_noise | z_content])
         embed = embed.iloc[:, znoise_dim:]
 
-        # meta (not strictly used for batch anymore, but returned)
         meta = pd.read_csv(meta_file[0], header=0, index_col=0)
         for i in np.arange(1, len(meta_file)):
             meta = pd.concat(
                 (meta, pd.read_csv(meta_file[i], header=0, index_col=0))
             )
 
-        # clusters + batch (this is the authoritative batch)
         clusters = pd.read_csv(cluster_file, header=0, index_col=0)
 
-        # coordinates
         Coord = pd.read_csv(coord_file[0], header=0, index_col=0)
         for i in np.arange(1, len(coord_file)):
             Coord = pd.concat(
                 (Coord, pd.read_csv(coord_file[i], header=0, index_col=0))
             )
 
-        # keep only x,y; attach clusters and batch
         Coord = Coord.loc[:, ["x", "y"]]
         if "clusters" not in clusters.columns or "batch" not in clusters.columns:
             raise ValueError(
@@ -242,9 +117,6 @@ class CoordAlignment:
 
         return meta, Coord, clusters, embed, ub
 
-    # ------------------------------------------------------------------
-    # Cluster alignment (choose reference batch & write intermediates)
-    # ------------------------------------------------------------------
     def AlignClust(self, embed, Coord, ub):
         """
         Choose reference batch (max # of clusters) and write
@@ -254,7 +126,6 @@ class CoordAlignment:
         maxc = 0
         ref_id = None
 
-        # Choose reference batch as one with the largest number of clusters
         for i in np.arange(len(ub)):
             n_clust = len(
                 np.unique(Coord.loc[Coord.loc[:, "batch"] == ub[i], "clusters"].values)
@@ -277,7 +148,6 @@ class CoordAlignment:
                 "Reference batch has no clusters; please check cluster_file."
             )
 
-        # compute intersection of clusters between reference and each batch
         for i in np.arange(len(ub)):
             cc[i] = np.intersect1d(
                 c1,
@@ -286,7 +156,6 @@ class CoordAlignment:
                 ),
             )
 
-        # write per-cluster embed/coord CSVs for each shared cluster between ref and others
         coord1 = Coord.loc[Coord.loc[:, "batch"] == ub[ref_id], :]
         for bb in np.setdiff1d(np.arange(len(ub)), ref_id):
             uc = cc[bb]
@@ -336,16 +205,12 @@ class CoordAlignment:
                     + ".csv"
                 )
 
-        # save clusters (x,y,clusters,batch) for reference
         Coord.iloc[:, 2:].to_csv(
             self.output_dirs + "gtt_clusters" + self.flags + ".csv"
         )
 
         return cc, ref_id
 
-    # ------------------------------------------------------------------
-    # Gromov–Wasserstein distance (modern POT API, no cg)
-    # ------------------------------------------------------------------
     def gwd(self, M, C1, C2, p, q, G_init=None):
         """
         Compute GW-like coupling using POT's fused_gromov_wasserstein.
@@ -353,7 +218,6 @@ class CoordAlignment:
         This replaces the old ot.gromov.cg call, which is no longer
         available in recent POT versions.
         """
-        # ensure everything is numpy for fused_gromov_wasserstein
         b = ot.backend.get_backend(M, C1, C2, p, q)
         M_np = b.to_numpy(M)
         C1_np = b.to_numpy(C1)
@@ -375,9 +239,6 @@ class CoordAlignment:
         )
         return G
 
-    # ------------------------------------------------------------------
-    # Pair-wise alignment (per cluster, per batch)
-    # ------------------------------------------------------------------
     def AlignPairs(self, clusters_df, ub, nx):
         """
         For each non-reference batch, and each shared cluster, compute GW
@@ -438,7 +299,6 @@ class CoordAlignment:
                 coord1 = coord1.loc[embed1.index, :]
                 coord2 = coord2.loc[embed2.index, :]
 
-                # spatial distances within each batch
                 a = np.float64(nx.from_numpy(coord1.values[:, :2]))
                 b = np.float64(nx.from_numpy(coord2.values[:, :2]))
                 D1 = ot.dist(a, a, metric="euclidean")
@@ -448,7 +308,6 @@ class CoordAlignment:
                     D1 = D1 / nx.min(D1[D1 > 0])
                     D2 = D2 / nx.min(D2[D2 > 0])
 
-                # embedding dissimilarity between batches
                 X1, X2 = nx.from_numpy(embed1.values), nx.from_numpy(embed2.values)
                 if self.dissimilarity in ("euclidean", "euc"):
                     M = ot.dist(X1, X2)
@@ -458,11 +317,9 @@ class CoordAlignment:
                     M = kl_divergence_backend(s1, s2)
                     M = nx.from_numpy(M)
 
-                # uniform distributions over spots
                 d1 = nx.ones((embed1.shape[0],)) / embed1.shape[0]
                 d2 = nx.ones((embed2.shape[0],)) / embed2.shape[0]
 
-                # initial coupling
                 G0 = d1[:, None] * d2[None, :]
 
                 res = self.gwd(M, D1, D2, d1, d2, G_init=G0)
@@ -480,9 +337,6 @@ class CoordAlignment:
                     + ".csv"
                 )
 
-    # ------------------------------------------------------------------
-    # Shared-cluster coordinate mapping
-    # ------------------------------------------------------------------
     def AlignCoordShared(self, embed, Coord, cc, ub, types):
         """
         Build New_Coord by aligning shared clusters from all non-reference batches.
@@ -515,7 +369,6 @@ class CoordAlignment:
                     header=0,
                 )
 
-                # ensure pi aligns with coord1_/coord2_ indices
                 pi = pi.loc[coord1_.index, coord2_.index]
 
                 new_coord2 = coord2_.copy()
@@ -525,7 +378,6 @@ class CoordAlignment:
                             1, pi.shape[0]
                         )
                         if weights.sum() == 0:
-                            # fallback: mean of reference cluster
                             new_coord2.iloc[i, :2] = coord1_.iloc[:, :2].mean(axis=0)
                         else:
                             weights = weights / weights.sum()
@@ -544,9 +396,6 @@ class CoordAlignment:
 
                 self.New_Coord = pd.concat((self.New_Coord, new_coord2))
 
-    # ------------------------------------------------------------------
-    # Non-shared clusters: keep original coordinates
-    # ------------------------------------------------------------------
     def AlignCoordSpecific(self, Coord, ub):
         """
         R-free replacement for the original Procrustes-based step.
@@ -558,8 +407,5 @@ class CoordAlignment:
         missing = np.setdiff1d(Coord.index, self.New_Coord.index)
         if len(missing) > 0:
             self.New_Coord = pd.concat((self.New_Coord, Coord.loc[missing, :]))
-        # No R / Procrustes here; we simply keep original positions for
-        # non-shared clusters.
-
 
 __all__ = ["kl_divergence_backend", "CoordAlignment"]

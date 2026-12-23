@@ -13,23 +13,11 @@ import warnings
 warnings.filterwarnings("ignore")
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 
-
-# ============================================================
-# Paths
-# ============================================================
-
 raw_path = "/dcs04/hicks/data/multi-sample-alignment-benchmark/raw-data/DLPFC/GSE144136"
 spatial_path = "/dcs04/hicks/data/multi-sample-alignment-benchmark/processed-data/dlpfc/raw"
 
 out_root = "/dcs04/hicks/data/multi-sample-alignment-benchmark/code/vani/STitch3D/pairwise_results_DLPFC_all"
 os.makedirs(out_root, exist_ok=True)
-
-
-# ============================================================
-# DLPFC slice groups
-# Each group has 4 consecutive DLPFC sections
-# Pairwise combinations will be run within each group
-# ============================================================
 
 dlpfc_groups = {
     "BR5292": [151507, 151508, 151509, 151510],
@@ -37,17 +25,7 @@ dlpfc_groups = {
     "BR5595": [151673, 151674, 151675, 151676],
 }
 
-# Same distance pattern used in the STitch3D DLPFC tutorial:
-# slice1 -> slice2 = 10
-# slice2 -> slice3 = 300
-# slice3 -> slice4 = 10
 distance_pattern = [10.0, 300.0, 10.0]
-
-
-# ============================================================
-# Load single-cell reference
-# Same structure as STitch3D tutorial
-# ============================================================
 
 print("Loading single-cell reference...")
 
@@ -88,22 +66,11 @@ adata_ref = adata_ref[
 
 print("Reference loaded:", adata_ref.shape)
 
-
-# ============================================================
-# Load annotation file
-# ============================================================
-
 anno_df = pd.read_csv(
     f"{raw_path}/barcode_level_layer_map.tsv",
     sep="\t",
     header=None
 )
-
-
-# ============================================================
-# Cell types used by STitch3D
-# Same as tutorial
-# ============================================================
 
 celltype_list_use = [
     "Astros_1", "Astros_2", "Astros_3", "Endo", "Micro/Macro",
@@ -111,11 +78,6 @@ celltype_list_use = [
     "Ex_1_L5_6", "Ex_2_L5", "Ex_3_L4_5", "Ex_4_L_6", "Ex_5_L5",
     "Ex_6_L4_6", "Ex_7_L4_6", "Ex_8_L5_6", "Ex_9_L5_6", "Ex_10_L2_4"
 ]
-
-
-# ============================================================
-# Load all DLPFC slices
-# ============================================================
 
 all_slice_ids = [
     151507, 151508, 151509, 151510,
@@ -150,12 +112,6 @@ for sid in all_slice_ids:
 
     print(f"Slice {sid} loaded:", adata_st.shape)
 
-
-# ============================================================
-# Run pairwise STitch3D
-# All combinations within each 4-slice DLPFC group
-# ============================================================
-
 for group_name, slice_idx in dlpfc_groups.items():
 
     print("\n" + "#" * 80)
@@ -171,8 +127,6 @@ for group_name, slice_idx in dlpfc_groups.items():
         sid1 = slice_idx[i]
         sid2 = slice_idx[j]
 
-        # For pairwise distance:
-        # sum the original adjacent distances between the two slices
         pair_distance = sum(distance_pattern[i:j])
 
         print("\n" + "=" * 80)
@@ -183,20 +137,16 @@ for group_name, slice_idx in dlpfc_groups.items():
         save_path = os.path.join(group_out, f"{sid1}_to_{sid2}")
         os.makedirs(save_path, exist_ok=True)
 
-        # Pairwise only: two slices at a time
         adata_st1 = adata_dict[sid1].copy()
         adata_st2 = adata_dict[sid2].copy()
 
         adata_st_list_raw = [adata_st1, adata_st2]
 
-        # Step 1: align spots
         adata_st_list = STitch3D.utils.align_spots(
             adata_st_list_raw,
             plot=True
         )
 
-        # Step 2: preprocess
-        # Only one distance is passed because there are only two slices
         adata_st, adata_basis = STitch3D.utils.preprocess(
             adata_st_list,
             adata_ref,
@@ -206,16 +156,13 @@ for group_name, slice_idx in dlpfc_groups.items():
             n_hvg_group=500
         )
 
-        # Step 3: build model
         model = STitch3D.model.Model(
             adata_st,
             adata_basis
         )
 
-        # Step 4: train model
         model.train()
 
-        # Step 5: save STitch3D results
         result = model.eval(
             adata_st_list_raw,
             save=True,
@@ -224,6 +171,5 @@ for group_name, slice_idx in dlpfc_groups.items():
 
         print(f"Finished pair: {group_name} | {sid1}_to_{sid2}")
         print(f"Saved to: {save_path}")
-
 
 print("\nAll DLPFC pairwise STitch3D runs completed.")
