@@ -30,13 +30,24 @@ GPSA, INSPIRE, PASTE, PASTE2, SANTO, SLAT, SPACEL, Spateo, SPIRAL, STaCker, STAI
 
 1. For experimental data, start with [preprocessing](01_preprocessing/) and select the workflow for your alignment task. For simulated data, start with [data generation](05_simulation/00_data_simulation/).
 2. Install the dependencies for the selected method and update the input and output paths in its script or notebook.
-3. Use the [evaluation scripts](07_evaluation/) to score the aligned coordinates. Run the following commands from the repository root to list available metrics and inspect the inputs for mutual nearest neighbor (MNN) accuracy.
-
-```bash
-python 07_evaluation/evaluate.py --help
-python 07_evaluation/evaluate.py mnn --help
-```
+3. Use the [evaluation scripts](07_evaluation/) to score the aligned coordinates.
 
 ## Citation
 
-Preprint **doi:** [https://doi.org/10.64898/2026.11.23.768628](https://doi.org/10.64898/2026.11.23.768628)
+If you use this code or benchmark in your research, please cite our preprint.
+
+Yao, J., Matthias, J., Gui, G., Padmakumar, V., Wang, A., Luan, S., Chen, Y., Younes, L., Maynard, K. R., Martinowich, K., & Hicks, S. C. (2026). A systematic benchmark evaluation of algorithms for 3D tissue alignment and registration with spatial omics [Preprint]. *bioRxiv*. [https://doi.org/10.64898/2026.11.23.768628](https://doi.org/10.64898/2026.11.23.768628)
+
+```bibtex
+@article{yao2026systematic,
+  author  = {Yao, Jianing and Matthias, Jan and Gui, Guan and Padmakumar, Vani and
+             Wang, An and Luan, Shu and Chen, Yiqun and Younes, Laurent and
+             Maynard, Kristen R. and Martinowich, Keri and Hicks, Stephanie C.},
+  title   = {A systematic benchmark evaluation of algorithms for {3D} tissue alignment and registration with spatial omics},
+  journal = {bioRxiv},
+  year    = {2026},
+  note    = {Preprint},
+  doi     = {10.64898/2026.11.23.768628},
+  url     = {https://doi.org/10.64898/2026.11.23.768628}
+}
+```
